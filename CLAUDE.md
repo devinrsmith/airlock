@@ -155,7 +155,7 @@ is not. That asymmetry is load-bearing (D3): everything airlock relies on for
 its own integrity — the hub, the locks, the contexts, the config — lives where
 the guest cannot write it. Anything moved into `work_dir/` or an `agent_home/`
 becomes agent-writable. The hypervisor's control socket is the substrate's, in
-its per-launch directory under `$XDG_RUNTIME_DIR/airlock-vm/vms/<id>/`.
+its per-launch directory under `$XDG_RUNTIME_DIR/microvm-airlock-vm/vms/<id>/`.
 
 airlock requires the claude-microvm fork it pins (D32): per-launch directories
 and `microvm-stop`, `MICROVM_NAMESPACE`, `MICROVM_NAME`, `MICROVM_CONTEXT`,
@@ -283,7 +283,7 @@ not notice it changing.
 ### Stopping a VM (D22)
 
 `airlock stop` does not talk to QEMU. It finds the task's launch in the
-substrate's runtime directory (`$XDG_RUNTIME_DIR/airlock-vm/vms/<id>/`, D23):
+substrate's runtime directory (`$XDG_RUNTIME_DIR/microvm-airlock-vm/vms/<id>/`, D23):
 the one whose lock is held and whose `instance.json` gives its own directory
 name as `id`, this workspace's `work_dir/` as `work` and the task's context as
 `context` — both realpath'd, as the substrate writes them. It then runs `nix run <substrate>#microvm-stop -- <id>`

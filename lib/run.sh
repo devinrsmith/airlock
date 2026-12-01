@@ -538,7 +538,7 @@ cmd_run() {
 
   # The substrate's namespace for airlock's VMs (D23): their units go in
   # airlock-vm.slice, inside airlock.slice beside airlock-registry.slice, and
-  # their launch directories under $XDG_RUNTIME_DIR/airlock-vm/. Not in the
+  # their launch directories under $XDG_RUNTIME_DIR/microvm-airlock-vm/. Not in the
   # plan either: it is airlock's, never the config's, so it is nothing for
   # status to compare. The launch record keeps it, for stop.
   env_pairs+=("MICROVM_NAMESPACE=$AIRLOCK_VM_NAMESPACE")
@@ -556,7 +556,7 @@ cmd_run() {
   # It runs with the workspace root as its working directory. The substrate
   # rewrites every relative path microvm.nix emits — the hypervisor's control
   # socket among them, which goes in the launch's own directory under
-  # $XDG_RUNTIME_DIR/airlock-vm/vms/<id>/ (D23) — so nothing is expected to land
+  # $XDG_RUNTIME_DIR/microvm-airlock-vm/vms/<id>/ (D23) — so nothing is expected to land
   # here. Should a relative path slip through, the root is where it belongs:
   # unmounted, so the guest cannot reach it, and `airlock rm` takes it with
   # everything else, rather than wherever you happened to invoke airlock from.
