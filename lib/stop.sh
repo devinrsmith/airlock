@@ -20,10 +20,11 @@ EOF
 }
 
 # Where the substrate keeps the launches of a namespace, one directory per
-# launch ID, as it computes it: $XDG_RUNTIME_DIR/<namespace>/vms. airlock
-# launches in AIRLOCK_VM_NAMESPACE (D23), and records it.
+# launch ID, as it computes it: $XDG_RUNTIME_DIR/microvm-<namespace>/vms (the
+# substrate prefixes the directory, so a namespace never names another
+# program's own). airlock launches in AIRLOCK_VM_NAMESPACE (D23), and records it.
 stop_vms_dir() { # namespace
-  printf '%s/%s/vms\n' "${XDG_RUNTIME_DIR:-/run/user/$(id -u)}" "$1"
+  printf '%s/microvm-%s/vms\n' "${XDG_RUNTIME_DIR:-/run/user/$(id -u)}" "$1"
 }
 
 # The IDs of the running launches whose work dir is $2 and whose context is $3,

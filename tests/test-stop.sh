@@ -35,7 +35,7 @@ EOF
 AIRLOCK="$REPO_ROOT/bin/airlock"
 OUT="$TMP/out"
 # airlock launches in its own substrate namespace (D23).
-VMS="$XDG_RUNTIME_DIR/airlock-vm/vms"
+VMS="$XDG_RUNTIME_DIR/microvm-airlock-vm/vms"
 REAL_DATA="$(realpath "$TMP/data")/ws"
 
 run() { local rc=0; "$AIRLOCK" "$@" > "$OUT" 2>&1 || rc=$?; return $rc; }
