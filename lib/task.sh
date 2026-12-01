@@ -381,7 +381,7 @@ task_rm() { # name task [--yes]
   if wd_is_repo "$WS_WORK_DIR" "$WS_REPO"; then
     if [ -e "$TASK_WORKTREE" ]; then
       wd_git "$WS_WORK_DIR" --repo "$WS_REPO" -- -C "$WS_REPO" worktree remove --force "$TASK_WORKTREE" 2>/dev/null \
-        || rm -rf -- "$TASK_WORKTREE"
+        || remove_tree "$TASK_WORKTREE"
     fi
     wd_git "$WS_WORK_DIR" --repo "$WS_REPO" -- -C "$WS_REPO" worktree prune
     if repo_git show-ref --verify --quiet "refs/heads/$TASK_BRANCH"; then
@@ -389,9 +389,9 @@ task_rm() { # name task [--yes]
         || warn "could not delete the repository's $TASK_BRANCH; it is checked out somewhere else"
     fi
   else
-    rm -rf -- "$TASK_WORKTREE"
+    remove_tree "$TASK_WORKTREE"
   fi
-  rm -rf -- "$TASK_ROOT"
+  remove_tree "$TASK_ROOT"
   # The parents, once nothing else is in them: an empty tasks/ in the share is
   # one more thing for an agent to wonder about.
   rmdir -- "$WS_ROOT/tasks" "$WS_WORK_DIR/tasks" 2>/dev/null || true

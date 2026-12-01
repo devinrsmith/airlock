@@ -34,6 +34,16 @@ json_bool() { if [ "$1" = "1" ]; then printf true; else printf false; fi; } # 0|
 # A JSON string, or null for an empty value.
 json_str_or_null() { if [ -n "$1" ]; then json_str "$1"; else printf null; fi; } # text
 
+# rm -rf that copes with read-only trees. Go's module cache, among others, is
+# made read-only on purpose, and removing a file needs write permission on its
+# directory. Try plain first; only on failure give the owner access (chmod -R
+# does not follow symlinks) and retry, so a normal removal touches no modes.
+remove_tree() { # path...
+  rm -rf -- "$@" 2>/dev/null && return 0
+  chmod -R u+rwX -- "$@" 2>/dev/null || true
+  rm -rf -- "$@"
+}
+
 # --- paths ---------------------------------------------------------------
 
 # Workspaces are tool-owned (D4). AIRLOCK_DATA_HOME exists for tests and for

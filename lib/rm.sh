@@ -127,7 +127,7 @@ cmd_rm() {
     fi
   fi
 
-  rm -rf -- "$root"
+  remove_tree "$root"
   # Its key goes with it; the service stops accepting it at once (D33).
   hub_sync_keys
   # A running web view would otherwise keep showing it (D35).

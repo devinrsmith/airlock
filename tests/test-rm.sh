@@ -103,6 +103,16 @@ assert_dir "$AIRLOCK_DATA_HOME/ws/notours"
 
 # --- what would be lost ---------------------------------------------------
 
+case_begin "read-only trees, as Go's module cache leaves, are still removed"
+WS="$(setup readonly)"
+RO="$WS/tasks/t/agent_home/go/pkg/mod/x@v1/fixtures"
+mkdir -p "$RO"
+echo sig > "$RO/signature-1"
+chmod 0444 "$RO/signature-1"
+chmod -R a-w "$WS/tasks/t/agent_home/go"
+assert_ok "rm succeeds" run rm readonly --yes
+assert_absent "$WS" "the read-only tree went too"
+
 case_begin "branches ahead of the default are spelled out before removal"
 WS="$(setup pending)"
 agent_push "$WS" agent/work "work you have not read" w.txt
