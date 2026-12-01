@@ -3,11 +3,11 @@
     "claude-microvm": {
       "flake": false,
       "locked": {
-        "lastModified": 1796157806,
-        "narHash": "sha256-Rmc4MMyqBQ7BXtunfqtEzZo/+tgvazHsDSEV/VnKTy4=",
+        "lastModified": 1796163687,
+        "narHash": "sha256-qePdAfFvY/QCYgai0n1fD2Qb7dv2CPRmoPbnWtxOTNU=",
         "owner": "devinrsmith",
         "repo": "claude-microvm",
-        "rev": "b6ddbbeaf746bcbf2f0117c84588e5a5c72b6a8e",
+        "rev": "f8f82491597e6278c7ca2fdec08a4623389ecb4e",
         "type": "github"
       },
       "original": {
