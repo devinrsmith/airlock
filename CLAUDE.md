@@ -99,6 +99,14 @@ user has no login shell, as in the build sandbox. No LFS: in an LFS repository
 `.repo`'s `pre-push` hook is airlock's no-op, which keeps git-lfs's hooks out
 (`lfs_write_prepush`).
 
+### Sync (D38)
+
+`lib/sync.sh`: `airlock sync <name> <branch>`, a targeted fetch plus a
+fast-forward in whichever direction applies. `sync_plan()` decides from the two
+tips (`push`, `pull`, `current`, `diverged`) and `cmd_sync` acts; the hub is the
+host's, so plain `git -C "$WS_HUB"`, as in `fetch`. Never forced. Tests:
+`tests/test-sync.sh`; the UI posts to `workspaces/<name>/sync`.
+
 ### Variables (D37)
 
 `lib/var.sh`: `airlock var`, one 0600 file per name under `<data-dir>/vars/`.

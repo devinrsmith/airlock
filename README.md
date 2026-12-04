@@ -69,6 +69,7 @@ airlock stop <name> <task>        # power its VM off from outside (--force: at o
 airlock status                    # every workspace: its tasks, and what agents pushed
 airlock status <name>             # one workspace in detail
 airlock fetch <name>              # refresh the hub from its upstreams
+airlock sync <name> <branch>      # fast-forward one branch between the hub and an upstream
 airlock doctor <name> [--fix]     # verify invariants, repair safe drift
 airlock rm <name>                 # tear it down, with confirmation
 airlock path <name>               # where the hub is, for `git remote add`
@@ -111,6 +112,21 @@ your checkout, since a push uploads only the LFS objects you have locally:
 ```sh
 git lfs fetch hub agent/fix-parser
 ```
+
+To move a branch without going through your checkout, `airlock sync` fast-forwards
+it between the hub and an upstream, whichever side is ahead:
+
+```sh
+airlock sync demo agent/fix-parser                    # hub ahead: pushed to the upstream
+airlock sync demo agent/fix-parser --dry-run          # say what would move, move nothing
+airlock sync demo agent/fix-parser --from-remote    # only ever update the hub
+```
+
+It fetches that one branch, then pushes it to the upstream or advances the hub's
+branch, never rewriting either. A branch that has diverged is refused and left
+alone: rebase or merge in your checkout and push the result to the hub, then
+sync again. `--remote` picks the upstream when the hub has several. It moves
+commits, not Git LFS objects. See D38.
 
 airlock keeps no record of what you have read. Your checkout's `hub/*`
 remote-tracking refs are that record. Agents cannot rewrite or delete a branch
@@ -164,7 +180,7 @@ airlock ui --port 0       # any free port
 It prints a URL to open. The page lists your workspaces, their tasks and what
 agents have pushed, and shows whether the hub service and registry caches are
 running. From it you can create a workspace, create, stop and remove tasks,
-fetch upstreams, and start or stop the services. Starting a task's VM is still
+fetch upstreams, sync a branch with one, and start or stop the services. Starting a task's VM is still
 `airlock run` in a terminal, because a run is the agent's own terminal session;
 the page copies the command for you.
 

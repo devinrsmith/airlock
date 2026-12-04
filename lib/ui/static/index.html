@@ -81,6 +81,26 @@
   </form>
 </dialog>
 
+<dialog id="dlg-sync">
+  <form method="dialog" id="form-sync">
+    <h2>Sync a branch of <span data-ws></span></h2>
+    <label>Branch <input name="branch" required autocomplete="off" spellcheck="false" placeholder="agent/fix-parser"></label>
+    <label>Upstream <select name="remote"></select></label>
+    <label>Direction
+      <select name="direction">
+        <option value="">whichever is a fast-forward</option>
+        <option value="to-remote">hub to upstream only</option>
+        <option value="from-remote">upstream to hub only</option>
+      </select>
+    </label>
+    <p class="muted small">Fast-forward only. A branch that has diverged is left alone: sort it out in your own checkout.</p>
+    <menu>
+      <button value="cancel" type="button" class="ghost" data-close>Cancel</button>
+      <button value="ok" class="primary">Sync</button>
+    </menu>
+  </form>
+</dialog>
+
 <dialog id="dlg-prompt">
   <form method="dialog">
     <h2>Task <span data-task></span></h2>

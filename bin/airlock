@@ -49,6 +49,8 @@ AIRLOCK_REGISTRY_PKG="${AIRLOCK_REGISTRY_PKG:-}"
 . "$AIRLOCK_LIB/doctor.sh"
 # shellcheck source=lib/fetch.sh
 . "$AIRLOCK_LIB/fetch.sh"
+# shellcheck source=lib/sync.sh
+. "$AIRLOCK_LIB/sync.sh"
 # shellcheck source=lib/status.sh
 . "$AIRLOCK_LIB/status.sh"
 # shellcheck source=lib/run.sh
@@ -94,6 +96,8 @@ usage: airlock <command> [args]
                           power a task's VM off from outside it
   status [<name>]         what exists, what is running, what is waiting for you
   fetch <name>            refresh the hub from its configured upstreams
+  sync <name> <branch> [--remote <remote>] [--to-remote | --from-remote]
+                          fast-forward a branch between the hub and an upstream
   doctor [<name>] [--fix] verify invariants; repair what is safely repairable
   rm <name> [--yes]       tear a workspace down, with confirmation
   config [--workspace <name>] [<key> [<value>]] | --list | --edit
@@ -123,6 +127,7 @@ main() {
     run)             cmd_run "$@" ;;
     status)          cmd_status "$@" ;;
     fetch)           cmd_fetch "$@" ;;
+    sync)            cmd_sync "$@" ;;
     doctor)          cmd_doctor "$@" ;;
     config)          cmd_config "$@" ;;
     path)            cmd_path "$@" ;;

@@ -140,7 +140,7 @@
             AIRLOCK_CGIT = pkgs.cgit;
             AIRLOCK_LIGHTTPD = pkgs.lighttpd;
             nativeBuildInputs = [
-              pkgs.bashNonInteractive pkgs.git pkgs.git-lfs pkgs.gawk pkgs.coreutils pkgs.util-linux pkgs.jq pkgs.openssh pkgs.bubblewrap pkgs.python3 pkgs.curl
+              pkgs.bashNonInteractive pkgs.git pkgs.git-lfs pkgs.gawk pkgs.coreutils pkgs.util-linux pkgs.jq pkgs.openssh pkgs.bubblewrap pkgs.python3 pkgs.curl pkgs.nodejs
               (registriesConf pkgs.stdenv.hostPlatform.system)
             ];
           } ''
@@ -167,7 +167,7 @@
 
       devShells = forSystems (pkgs: {
         default = pkgs.mkShell {
-          packages = [ pkgs.git pkgs.git-lfs pkgs.shellcheck pkgs.bash pkgs.bubblewrap pkgs.jq pkgs.openssh pkgs.python3 pkgs.curl ];
+          packages = [ pkgs.git pkgs.git-lfs pkgs.shellcheck pkgs.bash pkgs.bubblewrap pkgs.jq pkgs.openssh pkgs.python3 pkgs.curl pkgs.nodejs ];
         };
       });
     };

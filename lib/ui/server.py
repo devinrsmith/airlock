@@ -74,6 +74,19 @@ def var_name(value):
     return value
 
 
+def branch_name(value):
+    # Never an option; the CLI checks it again with git's own rules.
+    if not isinstance(value, str) or not value.strip() or value.startswith("-") or len(value) > 255:
+        raise BadRequest("not a branch name: %r" % (value,))
+    return value.strip()
+
+
+def remote_name(value):
+    if not isinstance(value, str) or value.startswith("-") or len(value) > 255:
+        raise BadRequest("not a remote name: %r" % (value,))
+    return value
+
+
 def text(body, key, required=False):
     value = body.get(key, "")
     if value is None:
@@ -264,6 +277,20 @@ def route_post(parts, body):
     if len(parts) == 3 and parts[0] == "workspaces" and parts[2] == "fetch":
         name = workspace_name(parts[1])
         return JOBS.start("fetch %s" % name, ["fetch", name])
+
+    if len(parts) == 3 and parts[0] == "workspaces" and parts[2] == "sync":
+        name = workspace_name(parts[1])
+        branch = branch_name(body.get("branch"))
+        args = ["sync", name, branch]
+        remote = text(body, "remote")
+        if remote:
+            args += ["--remote", remote_name(remote)]
+        direction = text(body, "direction")
+        if direction in ("to-remote", "from-remote"):
+            args.append("--" + direction)
+        elif direction:
+            raise BadRequest("direction is to-remote or from-remote")
+        return JOBS.start("sync %s/%s" % (name, branch), args)
 
     if len(parts) == 3 and parts[0] == "workspaces" and parts[2] == "tasks":
         name = workspace_name(parts[1])

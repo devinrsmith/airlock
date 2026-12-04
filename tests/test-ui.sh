@@ -64,6 +64,17 @@ if [ "$(printf '%s\n' 2.48 "$GIT_VERSION" | sort -V | head -1)" != "2.48" ]; the
   return 0
 fi
 
+# --- the page's script ---------------------------------------------------
+
+# A syntax error in app.js leaves the page inert, and nothing else here would
+# notice: the server serves the file as it is.
+case_begin "app.js parses"
+if command -v node >/dev/null 2>&1; then
+  assert_ok "node --check" node --check "$REPO_ROOT/lib/ui/static/app.js"
+else
+  skip "no node to check the page's script with"
+fi
+
 # --- json_str ------------------------------------------------------------
 
 case_begin "json_str escapes every control character"
@@ -270,6 +281,16 @@ code "${auth[@]}" "${json[@]}" -d '{"name":"fresh","source":"new","project":"bla
 wait_job "$(jqo .id)"
 assert_eq "ok" "$(jqo .state)" "created: $(jqo .output)"
 assert_dir "$AIRLOCK_DATA_HOME/ws/fresh/blank.git"
+
+case_begin "POST a sync: airlock sync, as a job, with names checked first"
+assert_eq "202" "$(code "${auth[@]}" "${json[@]}" -d '{"branch":"agent/x","remote":"upstream","direction":"to-remote"}' "$BASE/api/workspaces/demo/sync")" "accepted"
+assert_eq '["airlock","sync","demo","agent/x","--remote","upstream","--to-remote"]' "$(jq -c .argv "$OUT")" "argv"
+wait_job "$(jqo .id)"
+assert_eq "failed" "$(jqo .state)" "no such branch, and the job says why"
+assert_contains "$OUT" "upstream" "airlock's message"
+assert_eq "400" "$(code "${auth[@]}" "${json[@]}" -d '{"branch":"--force"}' "$BASE/api/workspaces/demo/sync")" "an option as a branch"
+assert_eq "400" "$(code "${auth[@]}" "${json[@]}" -d '{"branch":"x","remote":"--all"}' "$BASE/api/workspaces/demo/sync")" "an option as a remote"
+assert_eq "400" "$(code "${auth[@]}" "${json[@]}" -d '{"branch":"x","direction":"sideways"}' "$BASE/api/workspaces/demo/sync")" "an unknown direction"
 
 case_begin "removing a task: airlock task rm --yes"
 code "${auth[@]}" "${json[@]}" -d '{}' "$BASE/api/workspaces/demo/tasks/from-ui/rm" >/dev/null
