@@ -100,6 +100,7 @@ root-title=airlock
 root-desc=Workspace hubs, read-only
 virtual-root=/
 css=/cgit.css
+css=/airlock-dark.css
 logo=/cgit.png
 favicon=/favicon.ico
 js=
@@ -121,6 +122,51 @@ EOF
     done <<< "$2"
   } > "$1/cgitrc.new"
   mv "$1/cgitrc.new" "$1/cgitrc"
+}
+
+# A second stylesheet, after cgit's own, that follows the operating system's
+# light/dark setting: it does something only under prefers-color-scheme: dark,
+# so a light system gets cgit's stock look. Plain CSS, no script, so the CSP is
+# unchanged. Written at every start beside the other generated files.
+web_write_dark_css() { # home
+  cat > "$1/airlock-dark.css.new" <<'CSS'
+:root { color-scheme: light dark; }
+@media (prefers-color-scheme: dark) {
+  html, body, div#cgit { background: #1b1d21; color: #d4d7dc; }
+  div#cgit a, div#cgit a:visited { color: #6cb0ff; }
+  div#cgit a:hover { color: #9cc9ff; }
+  div#cgit table.tabs { border-bottom-color: #3a3f47; }
+  div#cgit table.tabs td a { color: #9aa1ab; }
+  div#cgit table.tabs td a.active { color: #fff; background: #2b3038; }
+  div#cgit div.header, div#cgit table.tabs td a:hover { color: #fff; }
+  div#cgit table.list tr, div#cgit table.list tr.nohover { background: #1b1d21; }
+  div#cgit table.list tr:nth-child(even) { background: #20232a; }
+  div#cgit table.list tr:hover { background: #2a2f38; }
+  div#cgit table.list tr.nohover:hover { background: #1b1d21; }
+  div#cgit table.list th, div#cgit table.list th a { color: #d4d7dc; }
+  div#cgit table.list td, div#cgit table.list th { border-color: #3a3f47; }
+  div#cgit table.list td.reposection { color: #6cb0ff; }
+  div#cgit table.commit-info th, div#cgit table.commit-info td { color: #d4d7dc; }
+  div#cgit table.diffstat, div#cgit table.diffstat td { background: #1b1d21; color: #d4d7dc; border-color: #3a3f47; }
+  div#cgit table.diffstat td.graph table td.add { background: #2ea043; }
+  div#cgit table.diffstat td.graph table td.rem { background: #f85149; }
+  div#cgit div.diff, div#cgit table.blob, div#cgit table.blob td, div#cgit pre { background: #1b1d21; color: #d4d7dc; border-color: #3a3f47; }
+  div#cgit table.blob td.linenumbers a, div#cgit table.blob td.linenumbers pre { color: #7d8590; }
+  div#cgit table.diff td div.head { color: #fff; font-weight: bold; }
+  div#cgit table.diff td div.hunk { color: #79c0ff; }
+  div#cgit table.diff td div.add { color: #56d364; background: #12261a; }
+  div#cgit table.diff td div.del { color: #ff7b72; background: #2d1618; }
+  div#cgit div.commit-subject, div#cgit div.commit-msg { color: #e6e8eb; }
+  div#cgit div.cgit-panel table { background: #20232a; border-color: #3a3f47; }
+  div#cgit input, div#cgit select { background: #2b3038; color: #d4d7dc; border: 1px solid #3a3f47; }
+  div#cgit div.footer, div#cgit div.footer a { color: #7d8590; }
+  div#cgit span.age-mins { color: #56d364; }
+  div#cgit span.age-hours { color: #6cc070; }
+  div#cgit span.age-days { color: #8fb86a; }
+  div#cgit span.age-weeks, div#cgit span.age-months, div#cgit span.age-years { color: #9aa1ab; }
+}
+CSS
+  mv "$1/airlock-dark.css.new" "$1/airlock-dark.css"
 }
 
 # Everything that is not a static file is cgit. The Host check refuses any name
@@ -154,6 +200,7 @@ EOF
     for f in cgit.css cgit.png favicon.ico robots.txt; do
       printf ' "/%s" => "%s/%s",' "$f" "$cgit" "$f"
     done
+    printf ' "/airlock-dark.css" => "%s/airlock-dark.css",' "$home"
     printf ' "" => "%s/cgit.cgi" )\n' "$cgit"
   } > "$home/lighttpd.conf.new"
   mv "$home/lighttpd.conf.new" "$home/lighttpd.conf"
@@ -203,6 +250,7 @@ web_start() {
 
   hubs="$(web_hubs)"
   web_write_cgitrc "$home" "$hubs"
+  web_write_dark_css "$home"
   web_write_lighttpd "$home" "$cgit"
   printf '%s\n' "$dh" > "$home/workspaces"
   "$lighttpd/bin/lighttpd" -tt -f "$home/lighttpd.conf" >/dev/null \

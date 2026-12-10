@@ -142,6 +142,11 @@ assert_contains "$OUT" "frame-ancestors 'none'" "with airlock's CSP too, not onl
 get /cgit.css
 assert_eq "200" "$(status_of)" "the stylesheet"
 assert_contains "$OUT" "Content-Type: text/css" "as CSS"
+get /airlock-dark.css
+assert_eq "200" "$(status_of)" "the dark stylesheet"
+assert_contains "$OUT" "prefers-color-scheme: dark" "follows the system's setting"
+get /alpha2/
+assert_contains "$OUT" "/airlock-dark.css" "linked from the page, after cgit's own"
 
 case_begin "no git over HTTP, and no name that is not loopback"
 get /alpha2/info/refs?service=git-upload-pack
