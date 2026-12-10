@@ -127,43 +127,118 @@ EOF
 # A second stylesheet, after cgit's own, that follows the operating system's
 # light/dark setting: it does something only under prefers-color-scheme: dark,
 # so a light system gets cgit's stock look. Plain CSS, no script, so the CSP is
-# unchanged. Written at every start beside the other generated files.
+# unchanged. Written at every start beside the other generated files. The rules
+# are cgit's own dark mode, css: Support for dark mode (2e40a36, after 1.3.1,
+# GPL-2.0, Samuel Lidén Borell), verbatim: when the pinned cgit includes it,
+# drop this file with its alias, cgitrc line, tests and the D35 note.
 web_write_dark_css() { # home
   cat > "$1/airlock-dark.css.new" <<'CSS'
 :root { color-scheme: light dark; }
-@media (prefers-color-scheme: dark) {
-  html, body, div#cgit { background: #1b1d21; color: #d4d7dc; }
-  div#cgit a, div#cgit a:visited { color: #6cb0ff; }
-  div#cgit a:hover { color: #9cc9ff; }
-  div#cgit table.tabs { border-bottom-color: #3a3f47; }
-  div#cgit table.tabs td a { color: #9aa1ab; }
-  div#cgit table.tabs td a.active { color: #fff; background: #2b3038; }
-  div#cgit div.header, div#cgit table.tabs td a:hover { color: #fff; }
-  div#cgit table.list tr, div#cgit table.list tr.nohover { background: #1b1d21; }
-  div#cgit table.list tr:nth-child(even) { background: #20232a; }
-  div#cgit table.list tr:hover { background: #2a2f38; }
-  div#cgit table.list tr.nohover:hover { background: #1b1d21; }
-  div#cgit table.list th, div#cgit table.list th a { color: #d4d7dc; }
-  div#cgit table.list td, div#cgit table.list th { border-color: #3a3f47; }
-  div#cgit table.list td.reposection { color: #6cb0ff; }
-  div#cgit table.commit-info th, div#cgit table.commit-info td { color: #d4d7dc; }
-  div#cgit table.diffstat, div#cgit table.diffstat td { background: #1b1d21; color: #d4d7dc; border-color: #3a3f47; }
-  div#cgit table.diffstat td.graph table td.add { background: #2ea043; }
-  div#cgit table.diffstat td.graph table td.rem { background: #f85149; }
-  div#cgit div.diff, div#cgit table.blob, div#cgit table.blob td, div#cgit pre { background: #1b1d21; color: #d4d7dc; border-color: #3a3f47; }
-  div#cgit table.blob td.linenumbers a, div#cgit table.blob td.linenumbers pre { color: #7d8590; }
-  div#cgit table.diff td div.head { color: #fff; font-weight: bold; }
-  div#cgit table.diff td div.hunk { color: #79c0ff; }
-  div#cgit table.diff td div.add { color: #56d364; background: #12261a; }
-  div#cgit table.diff td div.del { color: #ff7b72; background: #2d1618; }
-  div#cgit div.commit-subject, div#cgit div.commit-msg { color: #e6e8eb; }
-  div#cgit div.cgit-panel table { background: #20232a; border-color: #3a3f47; }
-  div#cgit input, div#cgit select { background: #2b3038; color: #d4d7dc; border: 1px solid #3a3f47; }
-  div#cgit div.footer, div#cgit div.footer a { color: #7d8590; }
-  div#cgit span.age-mins { color: #56d364; }
-  div#cgit span.age-hours { color: #6cc070; }
-  div#cgit span.age-days { color: #8fb86a; }
-  div#cgit span.age-weeks, div#cgit span.age-months, div#cgit span.age-years { color: #9aa1ab; }
+@media only all and (prefers-color-scheme: dark) {
+	html, div#cgit { color: #eee; background: #171717; }
+	div#cgit a { color: #3af; }
+	div#cgit .diffstat-header a { color: #28d; }
+	div#cgit table#header td.main a { color: #eee; }
+	div#cgit table#header td.sub { color: #999; }
+	div#cgit table.tabs { border-bottom-color: #444; }
+	div#cgit table.tabs td a { color: #888; }
+	div#cgit table.tabs td a.active { color: #fff; background-color: #444; }
+	div#cgit div.path { color: #eee; background-color: #333; }
+	div#cgit div.content { border-bottom-color: #bbb; }
+	div#cgit table.list tr { background: #171717; }
+	div#cgit table.list tr.logheader { background: #171717; }
+	div#cgit table.list tr:nth-child(even) { background: #171717; }
+	div#cgit table.list tr:nth-child(odd) { background: #1f1f1f; }
+	div#cgit table.list tr:hover { background: #333; }
+	div#cgit table.list tr.nohover { background: #171717; }
+	div#cgit table.list tr.nohover:hover { background: #171717; }
+	div#cgit table.list tr.nohover-highlight:hover:nth-child(even) { background: #171717; }
+	div#cgit table.list tr.nohover-highlight:hover:nth-child(odd) { background: #1f1f1f; }
+	div#cgit table.list td.commitgraph .column1 { color: #f55; }
+	div#cgit table.list td.commitgraph .column2 { color: #5f5; }
+	div#cgit table.list td.commitgraph .column3 { color: #ff5; }
+	div#cgit table.list td.commitgraph .column4 { color: #55f; }
+	div#cgit table.list td.commitgraph .column5 { color: #f5f; }
+	div#cgit table.list td.commitgraph .column6 { color: #5ff; }
+	div#cgit table.list td a { color: #eee; }
+	div#cgit table.list td a.ls-dir { color: #28d; }
+	div#cgit table.list td a:hover { color: #3af; }
+	div#cgit table#downloads { border-color: #888; }
+	div#cgit table#downloads th { background-color: #333; }
+	div#cgit div#blob { border-color: #eee; }
+	div#cgit table.blob { border-top-color: #eee; }
+	div#cgit table.blob td.hashes,
+	div#cgit table.blob td.lines { color: #eee; }
+	div#cgit table.blob td.linenumbers { border-right-color: gray; }
+	div#cgit table.blob td.linenumbers a,
+	div#cgit table.ssdiff td.lineno a { color: gray; }
+	div#cgit table.blob td.linenumbers a:hover,
+	div#cgit table.ssdiff td.lineno a:hover { color: #eee; }
+	div#cgit table.blame div.alt:nth-child(even) { background: #171717; }
+	div#cgit table.blame div.alt:nth-child(odd) { background: #1f1f1f; }
+	div#cgit table.bin-blob { border-color: #eee; }
+	div#cgit table.bin-blob th { border-color: #888; }
+	div#cgit table.bin-blob td { border-left-color: #888; }
+	div#cgit div.cgit-panel table { border-color: #555; background-color: #282828; }
+	div#cgit div.notes { border-color: #661; background-color: #220; }
+	div#cgit table.diffstat { border-color: #555; background-color: #282828; }
+	div#cgit table.diffstat td span.modechange { color: #c66; }
+	div#cgit table.diffstat td.add a { color: #6c6; }
+	div#cgit table.diffstat td.del a { color: #c66; }
+	div#cgit table.diffstat td.upd a { color: #3af; }
+	div#cgit table.diffstat td.graph td.add { background-color: #3a3; }
+	div#cgit table.diffstat td.graph td.rem { background-color: #a33; }
+	div#cgit div.diffstat-summary { color: #777; }
+	div#cgit table.diff td div.head { color: #eee; }
+	div#cgit table.diff td div.hunk { color: #28d; }
+	div#cgit table.diff td div.add { color: #6c6; }
+	div#cgit table.diff td div.del { color: #c66; }
+	div#cgit table.list td.reposection { color: #777; }
+	div#cgit ul.pager a { color: #888; }
+	div#cgit span.age-mins { color: #7f7; }
+	div#cgit span.age-hours { color: #7f7; }
+	div#cgit span.age-days { color: #9d9; }
+	div#cgit span.age-weeks { color: #bbb; }
+	div#cgit span.age-months { color: #888; }
+	div#cgit span.age-years { color: #666; }
+	div#cgit span.insertions { color: #7f7; }
+	div#cgit span.deletions { color: #e33; }
+	div#cgit div.footer { color: #555; }
+	div#cgit div.footer a { color: #555; }
+	div#cgit a.branch-deco { color: #fff; background-color: #361; border-color: #3b2; }
+	div#cgit a.tag-deco { color: #fff; background-color: #650; border-color: #ba3; }
+	div#cgit a.tag-annotated-deco { color: #fff; background-color: #840; border-color: #b96; }
+	div#cgit a.remote-deco { color: #fff; background-color: #348; border-color: #67c; }
+	div#cgit a.deco { color: #fff; background-color: #922; border-color: #d55; }
+	div#cgit a.branch-deco:hover, div#cgit table.list td a.branch-deco:hover,
+	div#cgit a.tag-deco:hover, div#cgit table.list td a.tag-deco:hover,
+	div#cgit a.tag-annotated-deco:hover, div#cgit table.list td a.tag-annotated-deco:hover,
+	div#cgit a.remote-deco:hover, div#cgit table.list td a.remote-deco:hover,
+	div#cgit a.deco:hover, div#cgit table.list td a.deco:hover { color: #fff; }
+	div#cgit table.stats { border-color: #555; }
+	div#cgit table.stats th { background-color: #333; border-color: #555; }
+	div#cgit table.stats td { border-color: #555; }
+	div#cgit table.stats td.sum { color: #5C7E9B; }
+	div#cgit table.vgraph { border-color: #eee; }
+	div#cgit table.vgraph th { background-color: #1f1f1f; border-color: black; }
+	div#cgit table.vgraph div.bar { background-color: #1f1f1f; }
+	div#cgit table.hgraph { border-color: #eee; }
+	div#cgit table.hgraph th { background-color: #1f1f1f; border-color: #eee; }
+	div#cgit table.hgraph div.bar { background-color: #1f1f1f; }
+	div#cgit table.ssdiff td { border-left-color: #555; border-right-color: #555; }
+	div#cgit table.ssdiff td.add { color: #eee; background: #353; }
+	div#cgit table.ssdiff td.add_dark { color: #eee; background: #030; }
+	div#cgit table.ssdiff span.add { background: #030; }
+	div#cgit table.ssdiff td.del { color: #eee; background: #533; }
+	div#cgit table.ssdiff td.del_dark { color: #eee; background: #411; }
+	div#cgit table.ssdiff span.del { background: #300; }
+	div#cgit table.ssdiff td.changed { color: #eee; background: #553; }
+	div#cgit table.ssdiff td.changed_dark { color: #eee; background: #330; }
+	div#cgit table.ssdiff td.lineno { color: #eee; background: #1f1f1f; }
+	div#cgit table.ssdiff td.hunk { color: #eee; background: #0D3D64; border-top-color: #555; border-bottom-color: #555; }
+	div#cgit table.ssdiff td.head { border-top-color: #555; border-bottom-color: #555; }
+	div#cgit table.ssdiff td.head div.head { color: #eee; }
+	div#cgit table.ssdiff td.foot { border-top-color: #555; }
 }
 CSS
   mv "$1/airlock-dark.css.new" "$1/airlock-dark.css"
