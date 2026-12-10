@@ -98,7 +98,8 @@ git clone --quiet "$A/widget.git" "$TMP/guest" 2>/dev/null
   cd "$TMP/guest" || exit 1
   git checkout --quiet -b agent/fix
   printf '<script>alert(1)</script>\n' > evil.html
-  git add evil.html
+  printf 'def hello():\n    return "hi"\n' > hello.py
+  git add evil.html hello.py
   git commit --quiet -m 'add <b>markup</b>'
   git push --quiet origin agent/fix
 ) >/dev/null 2>&1
@@ -176,3 +177,28 @@ webctl status > "$OUT" 2>&1
 assert_contains "$OUT" "web: inactive" "status says so"
 PATH="$TMP/stub:$PATH" "$AIRLOCK" status alpha2 > "$OUT" 2>&1
 if grep -q "browse it" "$OUT"; then _fail "status shows a URL with nothing serving it"; else _pass; fi
+
+case_begin "highlighting is off unless asked for, and the choice survives restarts"
+assert_ok "starts" webctl start
+get "/alpha2/tree/hello.py?h=agent/fix"
+if grep -q 'class="highlight"' "$OUT"; then _fail "highlighted without being asked"; else _pass; fi
+assert_ok "stops" webctl stop
+assert_ok "starts with highlighting" webctl start --highlight
+assert_contains "$AIRLOCK_WEB_HOME/cgitrc" "source-filter=exec:$AIRLOCK_CGIT/lib/cgit/filters/syntax-highlighting.py" "cgit's own filter"
+get "/alpha2/tree/hello.py?h=agent/fix"
+assert_eq "200" "$(status_of)" "a Python file"
+assert_contains "$OUT" 'class="highlight"' "highlighted"
+assert_contains "$OUT" "Content-Security-Policy: default-src 'none'" "still under airlock's CSP"
+get "/alpha2/tree/evil.html?h=agent/fix"
+if grep -q '<script' "$OUT"; then _fail "an agent's script survived highlighting"; else _pass; fi
+webctl status > "$OUT" 2>&1
+assert_contains "$OUT" "syntax highlighting  on" "status says so"
+D="$(setup delta)"
+assert_contains "$TMP/stub/run-args" "BindReadOnlyPaths=$D/widget.git" "delta bound in by that restart"
+assert_contains "$AIRLOCK_WEB_HOME/cgitrc" "source-filter=exec:" "init's restart keeps it"
+assert_ok "restarts" webctl restart
+assert_contains "$AIRLOCK_WEB_HOME/cgitrc" "source-filter=exec:" "so does a restart with no flag"
+assert_ok "restarts without it" webctl restart --no-highlight
+if grep -q 'filter=' "$AIRLOCK_WEB_HOME/cgitrc"; then _fail "a filter is still configured"; else _pass; fi
+assert_ok "stops" webctl stop
+if run web status --highlight; then _fail "--highlight accepted by status"; else _pass; fi

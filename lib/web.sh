@@ -12,18 +12,26 @@
 # service gives each guest its own hub and nothing else.
 #
 # What it renders was written by agents: commit messages, paths, file contents.
-# So no cgit filter runs (no highlighting, no README rendering), every response
-# forbids scripts, and the unit sees each hub read-only and nothing else of the
-# workspaces.
+# So no cgit filter runs by default (no highlighting, no README rendering),
+# every response forbids scripts, and the unit sees each hub read-only and
+# nothing else of the workspaces. Syntax highlighting is the one filter on
+# offer, and only when asked for: --highlight at start, cgit's own Pygments
+# filter as packaged (D35).
 
 web_usage() {
   cat <<'EOF'
-usage: airlock web [start | stop | restart | status]
+usage: airlock web [start | stop | restart | status] [--highlight | --no-highlight]
 
   start     start the read-only web view of every workspace's hub
   stop      stop it
   restart   stop it, then start it
   status    whether it runs, and where (the default)
+
+  --highlight     syntax-highlight files, with the filter cgit ships (Pygments).
+                  It runs a parser over what agents wrote, which is why it is
+                  off unless asked for.
+  --no-highlight  turn it off again. With neither, start and restart keep the
+                  last choice, and the default is off.
 
 It listens on 127.0.0.2, which guests cannot reach, and shows each workspace
 at http://127.0.0.2:<port>/<workspace>/ (airlock path <name> --web). From
@@ -45,6 +53,16 @@ web_home() {
     printf '%s\n' "$AIRLOCK_WEB_HOME"
   else
     printf '%s/airlock/web\n' "${XDG_STATE_HOME:-$HOME/.local/state}"
+  fi
+}
+
+# Whether to highlight: the flag given to start, else what the last start
+# recorded, else off. State, like the rest of web_home(), so that the restart
+# init and rm cause keeps the choice.
+web_highlight_choice() { # on|off|"" -> on or off
+  if [ -n "$1" ]; then printf '%s\n' "$1"
+  elif [ "$(cat "$(web_home)/highlight" 2>/dev/null)" = on ]; then printf 'on\n'
+  else printf 'off\n'
   fi
 }
 
@@ -91,7 +109,7 @@ web_hubs() {
 # No filter is configured: cgit's about- and source-filters run more parsers
 # over agent content, and the about-filter emits HTML the agent wrote. No
 # snapshots, no git over HTTP, no cache, so the unit writes nothing.
-web_write_cgitrc() { # home hubs
+web_write_cgitrc() { # home hubs cgit highlight(on|off)
   local name hub project
   {
     cat <<'EOF'
@@ -115,6 +133,9 @@ enable-log-filecount=1
 enable-log-linecount=1
 branch-sort=age
 EOF
+    if [ "$4" = on ]; then
+      printf 'source-filter=exec:%s/lib/cgit/filters/syntax-highlighting.py\n' "$3"
+    fi
     while IFS=$'\t' read -r name hub; do
       [ -n "$name" ] || continue
       project="$(basename "$hub" .git)"
@@ -304,10 +325,13 @@ web_preflight() {
     || die "no systemd user manager is reachable (systemctl --user failed)"
 }
 
-web_start() {
+web_start() { # [on|off]
+  local highlight
   web_preflight
   if web_running; then
     info "web: already running — $(web_url "")"
+    [ -z "${1:-}" ] || [ "$1" = "$(web_highlight_choice "")" ] \
+      || warn "highlighting is $(web_highlight_choice ""), not $1; restart to change it (airlock web restart --$([ "$1" = on ] || printf 'no-')highlight)"
     return 0
   fi
   local home dh cgit lighttpd hubs name hub n=0
@@ -323,8 +347,13 @@ web_start() {
   mkdir -p "$home" "$dh"
   chmod 700 "$home"
 
+  highlight="$(web_highlight_choice "${1:-}")"
+  if [ "$highlight" = on ] && [ ! -x "$cgit/lib/cgit/filters/syntax-highlighting.py" ]; then
+    die "no lib/cgit/filters/syntax-highlighting.py in $cgit, so no highlighting"
+  fi
   hubs="$(web_hubs)"
-  web_write_cgitrc "$home" "$hubs"
+  web_write_cgitrc "$home" "$hubs" "$cgit" "$highlight"
+  printf '%s\n' "$highlight" > "$home/highlight"
   web_write_dark_css "$home"
   web_write_lighttpd "$home" "$cgit"
   printf '%s\n' "$dh" > "$home/workspaces"
@@ -378,6 +407,7 @@ web_status() {
   printf '\n  state  %s\n' "$(web_home)"
   if [ -f "$(web_home)/cgitrc" ]; then
     printf '  hubs   %s workspace(s) at its last start\n' "$(grep -c '^repo\.url=' "$(web_home)/cgitrc")"
+    printf '  syntax highlighting  %s\n' "$(web_highlight_choice "")"
   fi
 }
 
@@ -391,14 +421,25 @@ web_sync() {
 }
 
 cmd_web() {
-  local sub="${1:-status}"
+  local sub="${1:-status}" highlight=""
   [ $# -eq 0 ] || shift
-  [ $# -eq 0 ] || die "unexpected argument: $1"
+  while [ $# -gt 0 ]; do
+    case "$1" in
+      --highlight)    highlight=on ;;
+      --no-highlight) highlight=off ;;
+      *) die "unexpected argument: $1" ;;
+    esac
+    shift
+  done
+  case "$sub" in
+    start|restart) ;;
+    *) [ -z "$highlight" ] || die "--highlight and --no-highlight are for start and restart" ;;
+  esac
   case "$sub" in
     -h|--help|help) web_usage ;;
-    start)   web_start ;;
+    start)   web_start "$highlight" ;;
     stop)    web_stop ;;
-    restart) web_stop; web_start ;;
+    restart) web_stop; web_start "$highlight" ;;
     status)  web_status ;;
     *)       web_usage >&2; die "unknown web command: $sub" ;;
   esac

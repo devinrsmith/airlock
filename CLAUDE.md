@@ -125,8 +125,12 @@ start; `init` and `rm` call `web_sync`, which restarts it only when
 `web_serving` (running, and started for this data directory, recorded in
 `web_home()/workspaces`). `lighttpd.conf` and `cgitrc` are rewritten at every
 start in `web_home()` (`$XDG_STATE_HOME/airlock/web`, or `AIRLOCK_WEB_HOME`,
-which `run-tests.sh` gives each file). No cgit filters, by decision: enabling
-one is a change to D35, not a config tweak. Packages come from `nixpkgs_ref()`
+which `run-tests.sh` gives each file). No cgit filters by default, by decision;
+the one exception is `airlock web start --highlight`, cgit's packaged Pygments
+`source-filter` as shipped (never a copy of airlock's own), remembered in
+`web_home()/highlight` so the restarts `init` and `rm` cause keep it. Any other
+filter is a change to D35, not a config tweak. `web_write_dark_css`'s stylesheet is
+cgit's own dark mode (2e40a36), to drop once the pinned cgit has it. Packages come from `nixpkgs_ref()`
 at start, or `AIRLOCK_CGIT`/`AIRLOCK_LIGHTTPD` as package roots, which the
 flake check sets. cgit 1.3 sends a CSP of its own on plain-file responses, so a
 test for airlock's must match airlock's text.
