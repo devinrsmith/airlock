@@ -66,7 +66,7 @@ make_stub() { # path [exit_code]
   # no /usr/bin/env.
   cat > "$1" <<EOF
 #!$BASH
-env | grep -E '^(WORK_DIR|AGENT_HOME|VM_|AGENTS_ARGS|ENABLE_CRI|EXTRA_ENV|REGISTRY_MIRRORS|NO_PAUSE|MICROVM_NAMESPACE|MICROVM_NAME)=' | sort > "$TMP/stub.env"
+env | grep -E '^(WORK_DIR|AGENT_HOME|VM_|AGENTS_ARGS|ENABLE_CRI|EXTRA_ENV|REGISTRY_MIRRORS|NO_PAUSE|HOST_LOOPBACK|MICROVM_NAMESPACE|MICROVM_NAME)=' | sort > "$TMP/stub.env"
 cat "\$AIRLOCK_TEST_WS/lock" > "$TMP/stub.lock" 2>/dev/null || echo "NO LOCK" > "$TMP/stub.lock"
 if flock -n "\$AIRLOCK_TEST_WS/lock" true 2>/dev/null; then echo free; else echo held; fi > "$TMP/stub.held"
 exit ${2:-0}
@@ -829,6 +829,20 @@ assert_contains "$TMP/stub.lock" "namespace airlock-vm" "the launch record keeps
 case_begin "the namespace is not part of the launch plan, so status does not call it drift"
 # It is airlock's, not the config's (D23), so it is nothing for status to compare.
 if grep -q '^env MICROVM_NAMESPACE' "$TMP/stub.lock"; then _fail "recorded as plan env"; else _pass; fi
+
+# --- the host's loopback (D33) --------------------------------------------
+
+case_begin "every launch gets HOST_LOOPBACK=1, whatever the caller exports"
+WS="$(setup loopback)"
+export AIRLOCK_TEST_WS="$WS/tasks/t"
+assert_ok "dry run succeeds" run run loopback t --dry-run
+assert_contains "$OUT" "HOST_LOOPBACK=1" "dry run shows it"
+HOST_LOOPBACK=0 AIRLOCK_LAUNCHER="$TMP/stub" assert_ok "run succeeds" run run loopback t
+assert_eq "HOST_LOOPBACK=1" "$(grep '^HOST_LOOPBACK=' "$TMP/stub.env")" \
+  "the substrate got 1, not the caller's 0"
+
+case_begin "HOST_LOOPBACK is not part of the launch plan, so status does not call it drift"
+if grep -q 'HOST_LOOPBACK' "$TMP/stub.lock"; then _fail "recorded in the launch record"; else _pass; fi
 
 # --- the VM's name (D24, D31) -------------------------------------------------
 

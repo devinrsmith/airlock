@@ -551,6 +551,14 @@ cmd_run() {
   vm_name="$(workspace_vm_name "$name")"
   env_pairs+=("MICROVM_NAME=${vm_name:+$vm_name.}$task")
 
+  # The guest reaches the hub (D33) and the registry caches (D21) at 10.0.2.2,
+  # which the substrate's passt network maps to the host's loopback only when
+  # asked. Always set, and over the caller's: without it every guest launched
+  # on a substrate with passt cannot reach its hub. Outside the plan, as it is
+  # airlock's and never the config's. It has no effect where the substrate
+  # still uses slirp, which always maps it.
+  env_pairs+=("HOST_LOOPBACK=1")
+
   # --- the launcher ---
   #
   # It runs with the workspace root as its working directory. The substrate
