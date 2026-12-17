@@ -426,6 +426,13 @@ cmd_run() {
   # Every run is a task's (D26).
   [ -n "$task" ] || { run_usage >&2; die "name the task to run (airlock task ls $name; airlock task new $name <task>)"; }
   task_open "$task"
+  # A line that sets a key airlock does not read is a setting that is not in
+  # effect — a typo, or one a later airlock removed — so the launch is refused
+  # rather than started without it (doctor reports the same).
+  local unread
+  unread="$(config_unread_keys "$WS_CONFIG" "$WORKSPACE_KEYS")"
+  unread="${unread//$'\n'/ }"
+  [ -z "$unread" ] || die "$WS_CONFIG sets keys airlock does not read: $unread (delete the lines; 'airlock config --workspace $name' shows what is settable)"
   run_preflight_task "$name"
 
   local plan line substrate nixpkgs=""

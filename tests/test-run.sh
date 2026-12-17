@@ -278,6 +278,20 @@ assert_contains "$OUT" "repository is missing" "names the problem"
 case_begin "an unknown workspace is refused"
 assert_fails "unknown name" run run nosuchworkspace t
 
+case_begin "a workspace config with a key airlock does not read refuses the launch"
+# devshell was one (D18): ignoring the line would launch without a setting the
+# config says is in effect.
+WS="$(setup unreadkey)"
+rm -f "$TMP/stub.env"
+printf 'devshell       = host-eval\ntypo_key = 1\n' >> "$WS/config"
+AIRLOCK_LAUNCHER="$TMP/stub" assert_fails "refused" run run unreadkey t
+assert_contains "$OUT" "keys airlock does not read: devshell typo_key" "names every such key"
+assert_absent "$TMP/stub.env"
+assert_fails "a dry run is refused too" run run unreadkey t --dry-run
+assert_contains "$OUT" "does not read" "and says why"
+sed -i '/^devshell /d;/^typo_key /d' "$WS/config"
+AIRLOCK_LAUNCHER="$TMP/stub" assert_ok "launches once they are gone" run run unreadkey t
+
 # --- no dev shell on the host (D18) -----------------------------------------
 
 case_begin "a launch evaluates nothing of the project on the host"

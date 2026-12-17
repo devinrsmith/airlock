@@ -91,6 +91,10 @@ doctor_workspace() { # name fix_enabled
   branch="$(config_get "$config" default_branch)"
   upstream="$(config_get "$config" upstream upstream)"
   [ -n "$project" ] || { ck_fail "config declares no project"; return; }
+  local unread_key
+  while IFS= read -r unread_key; do
+    ck_fail "config sets '$unread_key', which airlock does not read — a setting not in effect; launches are refused until the line is deleted"
+  done < <(config_unread_keys "$config" "$WORKSPACE_KEYS")
   flavor_row "$flavor" >/dev/null 2>&1 || ck_fail "config declares an unknown flavor: $flavor"
 
   hub="$root/$project.git"

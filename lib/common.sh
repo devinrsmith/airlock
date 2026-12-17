@@ -398,21 +398,35 @@ user_default() { # key [fallback]
 # otherwise do nothing quietly.
 USER_DEFAULT_KEYS="flavor user_name user_email prompts cpus memory_mb substrate env_forward agent_args settings cri cri_storage_mb store_size_mb registry pause"
 
+# The keys a config file sets, one per line, in file order: a line's name is
+# what is left of its first `=`, the way config_get reads it.
+config_file_keys() { # file
+  awk -F= '/^[[:space:]]*#/ { next } /=/ {
+             name = $1
+             sub(/^[[:space:]]+/, "", name); sub(/[[:space:]]+$/, "", name)
+             if (name != "") print name
+           }' "$1"
+}
+
+# The keys in a config file that are not in a list of keys, one per line:
+# lines that set nothing, since config_get asks for each key by name.
+config_unread_keys() { # file known-keys
+  local key
+  while IFS= read -r key; do
+    case " $2 " in
+      *" $key "*) ;;
+      *) printf '%s\n' "$key" ;;
+    esac
+  done < <(config_file_keys "$1")
+}
+
 user_config_warn_unknown() {
   local file key
   file="$(user_config_path)"
   [ -f "$file" ] || return 0
   while IFS= read -r key; do
-    [ -n "$key" ] || continue
-    case " $USER_DEFAULT_KEYS " in
-      *" $key "*) ;;
-      *) warn "$file: '$key' is not a key airlock reads; it has no effect" ;;
-    esac
-  done < <(awk -F= '/^[[:space:]]*#/ { next } /=/ {
-             name = $1
-             sub(/^[[:space:]]+/, "", name); sub(/[[:space:]]+$/, "", name)
-             if (name != "") print name
-           }' "$file")
+    warn "$file: '$key' is not a key airlock reads; it has no effect"
+  done < <(config_unread_keys "$file" "$USER_DEFAULT_KEYS")
 }
 
 # Keys a workspace config may carry. The structural ones come first: they are

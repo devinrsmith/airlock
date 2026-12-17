@@ -60,6 +60,13 @@ assert_contains "$OUT" "hub HEAD -> refs/heads/develop" "reports the real HEAD"
 
 # --- repairable drift -----------------------------------------------------
 
+case_begin "a key airlock does not read is reported"
+WS="$(fresh unread)"
+assert_ok "a clean config passes" doctor unread
+printf 'devshell       = off\n' >> "$WS/config"
+assert_fails "an unread key fails" doctor unread
+assert_contains "$OUT" "config sets 'devshell', which airlock does not read" "names the key"
+
 case_begin "hub guardrails are repaired"
 WS="$(fresh guards)"
 git -C "$WS/widget.git" config receive.denyDeletes false
