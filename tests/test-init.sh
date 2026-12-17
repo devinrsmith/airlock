@@ -104,7 +104,7 @@ assert_contains "$WS/config" "project        = widget" "project"
 assert_contains "$WS/config" "flavor         = claude" "flavor"
 assert_contains "$WS/config" "default_branch = develop" "default branch"
 assert_contains "$WS/config" "prompts        = bypass" "D12 default"
-assert_contains "$WS/config" "devshell       = off" "D18 default"
+if grep -q '^devshell' "$WS/config"; then _fail "init wrote a devshell key, which airlock no longer reads"; else _pass; fi
 
 # --- the agent's round trip ----------------------------------------------
 
@@ -231,9 +231,7 @@ assert_fails "detached HEAD refused" "$AIRLOCK" init detached --from-local "$TMP
 assert_absent "$AIRLOCK_DATA_HOME/ws/detached"
 
 case_begin "--branch decides what tasks start from"
-# Which branch a task starts from is also what a host-eval dev shell gets
-# evaluated from (D18), so this is how you say "work against this branch, with
-# this branch's requirements".
+# Which branch a task starts from: this is how you say "work against this branch".
 make_source_repo "$TMP/multi" develop
 ( cd "$TMP/multi" || exit 1
   git checkout --quiet -b feature/other

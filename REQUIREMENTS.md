@@ -82,7 +82,7 @@ more than the marginal containment of a service account.
 | D15 | **No audit trail in v1.** The hub's reflog already records what arrived and when. | Least to build; the agent's own transcripts persist in agent home regardless. |
 | D16 | **Agent branches are `agent/<topic>` by convention; review is the developer's, done with their own git from their own checkout. airlock keeps no review state.** `status` reports the hub as it is — branches carrying commits the default branch lacks — and nothing more. Full model in §4. | The developer already has a better review tool than airlock could be: their checkout, their remotes, their diff and log habits, and whatever workflow they bring the work into. Fetching the hub as a remote puts agent work beside upstream with nothing new to learn, and their remote-tracking refs are a record of what they last saw: `git fetch` reports a rewritten branch as a forced update. **Previously host-side watermarks** in the unmounted root, with `airlock review` diffing since the last accepted commit and treating a vanished one as tamper evidence; removed 2026-10-05 as adding little in use: developers review against their own remotes and bring the work into their own workflows, which a diff against the hub's copy of the default branch, and a second airlock-specific notion of "reviewed", did not serve. The trade accepted: airlock no longer detects a hub rewrite on its own (D17), and `status` cannot tell work you have read from work you have not. |
 | D17 | **The hub's `receive.*` guardrails are enforced**: `receive.denyNonFastForwards` and `receive.denyDeletes`, set in the hub's config, which only the host writes (D33). | They bind `receive-pack` only, and receive-pack, run by the hub service on the host, is now the guest's only way to write the hub. **Previously the hub lived inside `work_dir/`** and the guardrails were anti-accident only: the agent could `git -C /work/<project>.git update-ref` around them, or rewrite the hub's config. The "protocol-only write path over the slirp gateway" declined then for v1 complexity is what D33 builds. |
-| D18 | **Dev shells are off by default, with a per-workspace opt-in** that pre-evaluates on the host. Without it, the agent uses `nix develop` in the guest. With it, airlock re-evaluates only when the Nix source has changed since the last evaluation, and asks the developer first when it has (§9.1). | Cheapest option that keeps the convenience available. The opt-in knowingly reopens a guest→host evaluation path (§9.1) for workspaces that choose it; the alternative considered was evaluating only trusted sources (the developer's checkout, or a reviewed commit exported out of the share), which stays available later — airlock picks the evaluated path, so it is a change of source, not a redesign. |
+| D18 | **Dev shells run in the guest; airlock evaluates nothing of a project on the host.** The agent uses `nix develop` in the guest. The earlier per-workspace opt-in (`devshell = host-eval`) is removed: the substrate dropped the host-side evaluation it rested on (agent-vm #70), and a launch that sets `DIRENV_ALLOW` is refused (§9.1). | The evaluation read a tree the guest can write, and its approval record was in the guest's reach too. Cost accepted: no dev shell shared from the host, and each launch pays for its own in the guest (§9.1). A host-side feature of airlock's own — evaluating a task's dev shell for its guest — is deferred; it would pick what is evaluated (a trusted source, not the writable worktree), so it is a new decision, not this one back. |
 | D19 | **User-level defaults for new workspaces** live in `$XDG_CONFIG_HOME/airlock/config` and are **baked into a workspace's config at `init`**, not layered underneath it at every read. | A person should not have to retype their committer identity or settings dotfile for every workspace. Baked rather than layered because D9 makes the workspace config the statement of what that workspace does — that stops being true the moment half of it lives somewhere else, and a reviewer reading one config would be reading an incomplete answer. The consequence is deliberate: changing the defaults affects the next workspace and never an existing one. |
 | D20 | **`airlock config` is per-scope, never merged**, validates keys and values when they are set, and edits text only — drift from what `init` applied elsewhere is `doctor`'s job. | `git config` resolves a key through a hierarchy; airlock's two scopes are not one (D19), so a merged view would imply a resolution order that does not exist. Validating at the keyboard beats failing at the next launch. Keeping side effects out of `config` means one command edits files and one command reconciles reality, rather than both doing half of each. |
 | D21 | **Container images are cached by host-side, pull-only registry proxies that airlock runs as `systemd --user` units** (`airlock registry`): one `distribution` instance per upstream in proxy mode, each in `airlock-registry.slice`, on loopback, from the nixpkgs in `flake.lock`, with its data under the XDG cache directory. Guests reach them at `10.0.2.2`. | Every guest otherwise pulls every image from scratch. A transient user unit around a store path is how the substrate already runs virtiofsd: no root (D1), nothing to install, and the package is pinned the same way the substrate is (D10). Proxy mode refuses pushes, so the hub stays the only guest-to-host write channel (D2). The data is disposable, so it lives in the XDG cache directory. **The trade accepted:** the registry parses requests guests control *outside* any VM. systemd narrows what a compromised one could reach: `ProtectSystem=strict`, `ProtectHome=tmpfs` (not `read-only`, which still lets it read keys and tokens it could then send upstream), `PrivateTmp`, `NoNewPrivileges`, and only its own directory bound back in. In a user unit `strict` alone leaves home writable; it takes both (verified 2026-10-15). These need unprivileged user namespaces, and without them a cache fails to start rather than running bare. Considered and declined for now: running it in a dedicated microVM, which would contain that parser but needs a service flavor the substrate does not have. A workspace opts its guest in with `registry = on` (off by default: it hands the guest the address of host services), which `run_plan()` turns into the substrate's `REGISTRY_MIRRORS` — every cache, running or not, since each runtime falls back to the registry itself; `run` warns when none is running. Built from the same table as the caches, so their ports are stated once. Each cache pulls from its upstream's public endpoint unless `$XDG_CONFIG_HOME/airlock/registry` names another, a mirror on the LAN say, so caches chain (guest → host cache → mirror → registry); its own file, not a key in the defaults, because those are read only at `init` (D19) and this is read at every start, and not per workspace, because which remote a host's cache uses is the host's business: guests and plans are unchanged by it. Remotes are `http(s)://host[:port]` only — `distribution` takes a base URL, so a path-prefixed mirror cannot be reached, and credentials would land in a file under the cache directory. A cache must reach its remote to start (proxy mode asks it for `/v2/` and exits without an answer; verified 2026-10-16). `distribution` has one remote and no failover, so airlock supplies it: a cache whose custom remote does not answer at start is started again against the upstream's public endpoint, with a warning, and stays there until restarted (`status` shows the remote it is really using). A running cache whose remote later goes down cannot fill misses; that is `distribution`'s limit. Cached content expires after `proxy.ttl`, 7 days by default in `distribution`, after which an outage leaves it unserved; the remotes file's `ttl` key (`0` never expires, else a number with h, m or s) sets it for every cache, and is left out of a cache's config when unset. `airlock registry import` proposes remotes from the host's `registries.conf`, read through registries-conf, a CLI around `go.podman.io/image/v5` itself (the library Podman, Buildah, Skopeo and CRI-O share), so its rules are neither restated in airlock nor asked of Podman, and writes them only on `--write`: an explicit, reviewable step rather than the caches reading registries.conf at every start, because those rules change with the library (the file search order just did) and differ between the versions on one host, and a host drop-in added for something else should not silently move what the caches pull from. |
@@ -175,8 +175,8 @@ Consequences worth encoding in `doctor`:
   substrate. They stay inside the workspace root, which keeps `airlock rm` a single
   directory removal.
 - **A task's `agent_home/` is a second guest-writable share**, not private state. The
-  dev-shell cache (D18), seeded settings, and the agent's credential all live there and
-  can be rewritten from inside the VM.
+  seeded settings and the agent's credential live there and can be rewritten from
+  inside the VM.
 
 Outside the workspace entirely: the **developer's own checkout** — anywhere, with a
 `hub` remote pointing at `<workspace>/work_dir/<project>.git`.
@@ -392,69 +392,23 @@ bash CLI doing git plumbing is more testable still.
 
 ## 9. Known hazards to design around
 
-1. **Dev-shell evaluation runs on the host** (see D18). The substrate's dev-shell feature
-   (`DIRENV_ALLOW=1`) evaluates the shared directory's Nix code *outside* the VM before
-   boot. Since the guest can write `work_dir/`, that is a guest→host path needing no
-   kernel bug: Nix evaluation reads arbitrary host files and, via import-from-derivation,
-   can trigger builds.
+1. **No dev-shell evaluation on the host** (see D18). The substrate's dev-shell feature
+   (`DIRENV_ALLOW=1`) evaluated Nix code *outside* the VM before boot. Where that code
+   is in a directory the guest writes, that is a guest→host path needing no kernel bug:
+   Nix evaluation reads arbitrary host files and, via import-from-derivation, can
+   trigger builds; and the fence that asked before re-evaluating kept its record where
+   the guest could rewrite it. The substrate removed the feature (agent-vm #70) and
+   refuses a launch that sets `DIRENV_ALLOW` or `DIRENV_REEVAL`; airlock's own opt-in,
+   `devshell = host-eval`, which pre-evaluated a task's worktree and handed the cache
+   to its guest, went with it.
 
-   Under airlock's layout the feature is **inert by default** — the substrate evaluates
-   `$WORK/flake.nix`, and `$WORK` is `<workspace>/work_dir/`, which holds only
-   `CLAUDE.md`, the hub, `.repo/` and `tasks/`, and has no flake of its own. Opening the
-   path requires deliberately pointing evaluation at a guest-writable worktree, which is
-   exactly what the D18 opt-in does. A workspace that enables it accepts a guest→host
-   evaluation path; the config flag exists so that acceptance is visible to a reviewer.
-
-   Without the opt-in, the agent runs `nix develop` inside the guest instead. Measured:
-   a trivial one-package dev shell cost **488 MB** of guest store overlay, and because
-   that overlay is a per-run disposable disk, the cost recurs on **every launch**.
-
-   **When it re-evaluates, and when it asks** (decided 2026-10-28, not yet
-   implemented: `run_devshell_cache` still evaluates on every launch). The opt-in is
-   consent to evaluating the tree as it stood when it was given, not to whatever the
-   agent writes afterwards. So:
-
-   - **The cache is keyed on what Nix will read**: the tree of the working tree's
-     `HEAD` plus `git diff HEAD --binary`. That is what Nix's git fetcher takes —
-     tracked files with their uncommitted changes, nothing untracked. A launch whose
-     key matches the last evaluation's reuses the cache and evaluates nothing. The
-     substrate's own gate hashes only the top-level `flake.nix`, `flake.lock` and
-     devenv files, which misses a change to any `.nix` file they import, so airlock
-     does not reuse it. Nix code that reads outside the tree (`--impure`, devenv) is
-     not covered by the key; that is accepted.
-   - **A changed key is asked about.** It means the code about to run on the host may
-     be the agent's. airlock shows what changed since the last approved commit,
-     uncommitted changes included, and asks before evaluating. A `no`, no answer, or
-     no terminal keeps the previous cache and launches with it, as the substrate's
-     own prompt does.
-   - **The first evaluation is not asked about.** With no previous key, the tree is
-     the one the task's worktree was made from, and turning the opt-in on is the
-     approval of it.
-   - **Each task is evaluated on its own** (D26): its worktree, into its own agent
-     home, with its key and approval in `tasks/<t>/`, which the guest cannot write
-     (D3) — never beside the cache in its `agent_home/`, where a guest that could
-     write the record could make its own change look approved. Each task's branch may
-     carry a different dev shell, and one task's change is asked about once, for that
-     task.
-
-   Implementation note: `DIRENV_ALLOW` gates two separate halves, and the opt-in needs
-   both. On the host it gates *detection* — the substrate looks for a flake in `$WORK`,
-   which under airlock's layout is `work_dir/`, holding only the hub, `.repo/` and the
-   worktrees, so that half finds nothing and warns. In the guest it gates *loading*: `base.nix` sources
-   `~/.microvm-devshell` only when `DIRENV_ALLOW=1`. So airlock writes the cache itself,
-   from the task's worktree rather than `$WORK`, **and** passes `DIRENV_ALLOW=1` so the
-   guest will read it. Writing the cache alone leaves it written and ignored — which it
-   was, until a question about this exposed it. The expected host-side warning that
-   `$WORK` has no flake is harmless: an ineligible `$WORK` only warns and never clears a
-   cache airlock wrote.
-
-   Detection mirrors the substrate's own, because the two must agree about what a
-   project is: `flake.nix` alone evaluates plainly, `flake.nix` *with* `devenv.nix`
-   needs `--impure`, and `devenv.nix` (or the older `.devenv.flake.nix`) with no
-   `flake.nix` needs `devenv print-dev-env` instead, since there is nothing for
-   `nix print-dev-env` to evaluate. A devenv project with no `devenv` on PATH is
-   reported rather than attempted. That cache lives in a guest-writable share, so the guest can
-   rewrite it; the blast radius is the guest's own shell.
+   The agent runs `nix develop` inside the guest instead. Measured: a trivial
+   one-package dev shell cost **488 MB** of guest store overlay, and because that
+   overlay is a per-run disposable disk, the cost recurs on **every launch**. That is
+   the price of this decision, and what a host-side feature of airlock's own would
+   have to beat — evaluating a source the guest cannot write (the developer's checkout,
+   or a reviewed commit exported out of the share), keyed on what Nix will read, and
+   writing the result where the guest cannot rewrite it (D3).
 2. **Guest user namespaces** give an unprivileged guest user a route toward guest root.
    The VM is the boundary; airlock must never present guest-internal user separation as one.
 3. **virtiofsd descriptor exhaustion** — a large tree walk in the guest exhausts the
@@ -516,6 +470,8 @@ settled in §3.
 *(Revised 2026-10-05: D16's watermarks and the `review` command removed; review is the developer's own git against the hub. See D16 for the trade.)*
 
 *(Revised 2026-10-28: D18 re-evaluates the dev shell only when the Nix source changes, and asks before evaluating a change the agent may have made. The key and approval live in the workspace root. See §9.1.)*
+
+*(Revised 2026-12-17: D18 is reversed: the substrate removed host-side dev-shell evaluation (agent-vm #70), so airlock's `devshell` key and its host evaluation are removed, with the re-evaluation and approval design of the previous revision. §9.1 keeps the hazard and the cost.)*
 
 *(Revised 2026-10-28: tasks (D26–D31) run several agents on one workspace, each in its own VM, worktree and agent home. D13 is now one VM per working tree; D3, D14, D22 and D24 are amended to match.)*
 

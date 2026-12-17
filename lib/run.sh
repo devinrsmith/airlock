@@ -288,71 +288,6 @@ run_task_args() { # fresh
   fi
 }
 
-# D18. Two halves, and they are gated separately.
-#
-# The substrate's *detection* half runs on the host when DIRENV_ALLOW=1 and
-# looks for a flake in $WORK. Under airlock's layout $WORK is `work_dir/`, whose
-# contents are the hub, the repository and the tasks' worktrees, so that half finds
-# nothing and says so — the project is further down, in the task's worktree.
-#
-# The *loading* half runs in the guest and is gated on DIRENV_ALLOW too
-# (modules/base.nix: `if [ "${DIRENV_ALLOW:-0}" = "1" ]` around sourcing
-# ~/.microvm-devshell). So writing the cache is necessary but not sufficient:
-# the variable has to reach the guest as well, which is why cmd_run sets it
-# alongside calling this. The host warning about $WORK having no flake is
-# expected and harmless — an ineligible $WORK only warns, it never clears a
-# cache we wrote.
-#
-# It evaluates the task's worktree on the host, which is the hazard the config
-# flag exists to make visible (§9.1).
-# What kind of dev shell a directory holds, mirroring the substrate's own
-# detection so the two cannot disagree about what a project is:
-#
-#   flake         flake.nix alone
-#   flake-impure  flake.nix and devenv.nix — devenv's flake needs --impure
-#   devenv        devenv.nix (or the older .devenv.flake.nix) with no flake.nix,
-#                 which `nix print-dev-env` has nothing to evaluate
-#   (empty)       none of those
-devshell_kind() { # dir
-  local dir="$1"
-  if [ -f "$dir/flake.nix" ]; then
-    if [ -f "$dir/devenv.nix" ]; then printf 'flake-impure\n'; else printf 'flake\n'; fi
-  elif [ -f "$dir/devenv.nix" ] || [ -f "$dir/.devenv.flake.nix" ]; then
-    printf 'devenv\n'
-  fi
-}
-
-run_devshell_cache() { # worktree agent_home
-  local worktree="$1" cache="$2/.microvm-devshell" kind
-  kind="$(devshell_kind "$worktree")"
-  if [ -z "$kind" ]; then
-    warn "devshell = host-eval, but $worktree has no flake.nix or devenv.nix — nothing to evaluate"
-    return 0
-  fi
-  if [ "$kind" = "devenv" ] && ! command -v devenv >/dev/null 2>&1; then
-    warn "$worktree is a devenv project, but devenv is not on PATH — no dev shell for the guest"
-    return 0
-  fi
-
-  info "evaluating the dev shell on the host (devshell = host-eval, $kind)"
-  local -a dev_cmd
-  case "$kind" in
-    flake)        dev_cmd=(nix print-dev-env --no-update-lock-file "$worktree") ;;
-    flake-impure) dev_cmd=(nix print-dev-env --no-update-lock-file --impure "$worktree") ;;
-    devenv)       dev_cmd=(devenv print-dev-env) ;;
-  esac
-
-  # From inside the worktree: devenv reads the project it is standing in, and the
-  # nix forms are unharmed by it.
-  if ( cd "$worktree" && "${dev_cmd[@]}" ) > "$cache.tmp" 2>"$cache.err"; then
-    mv "$cache.tmp" "$cache"
-    rm -f "$cache.err"
-  else
-    rm -f "$cache.tmp"
-    warn "could not evaluate the dev shell; see $cache.err"
-  fi
-}
-
 # What a task's launch is, from its workspace's config, as one `key value` line per fact:
 #   flavor     <flavor>
 #   substrate  <flake ref>
@@ -414,11 +349,6 @@ run_plan() {
       warn "$WS_FLAVOR has no settings path; the workspace's 'settings' is ignored"
     fi
   fi
-
-  # The guest gates loading the dev-shell cache on DIRENV_ALLOW, so writing the
-  # cache is only half of D18's opt-in; without this the file is written and
-  # then ignored.
-  [ "$(config_get "$WS_CONFIG" devshell off)" != "host-eval" ] || env_pairs+=("DIRENV_ALLOW=1")
 
   local store cri forward
   store="$(config_get "$WS_CONFIG" store_size_mb)"
@@ -618,10 +548,6 @@ cmd_run() {
       [ "$(registry_running_count)" != "0" ] \
         || warn "registry = on, but no cache is running; pulls will go to the registries directly (airlock registry start)" ;;
   esac
-
-  if [ "$(config_get "$WS_CONFIG" devshell off)" = "host-eval" ]; then
-    run_devshell_cache "$TASK_WORKTREE" "$TASK_HOME"
-  fi
 
   # The launch record, kept in the lock beside the pid: what this VM was
   # started with, for status to report and to compare with the config as it

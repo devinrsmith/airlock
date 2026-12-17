@@ -24,10 +24,9 @@ write_config() {
   # Everything from here down can be set once in the user defaults file and is
   # baked in at init — see user_default() in common.sh for why baked and not
   # layered.
-  local prompts devshell cpus memory substrate env_forward agent_args settings
+  local prompts cpus memory substrate env_forward agent_args settings
   local cri cri_storage store_size registry pause
   prompts="$(user_default prompts bypass)"
-  devshell="$(user_default devshell off)"
   cpus="$(user_default cpus 4)"
   memory="$(user_default memory_mb 8192)"
   substrate="$(user_default substrate)"
@@ -56,11 +55,6 @@ user_email     = $uemail
 # D12: the VM is the security boundary, so in-guest permission prompts ask the
 # wrong layer for consent. Set to "prompt" to restore the agent's own defaults.
 prompts        = $prompts
-
-# D18: "host-eval" pre-evaluates this project's dev shell on the host and hands
-# the result to the guest. That evaluates guest-writable Nix code outside the
-# VM — a guest-to-host path that needs no kernel bug. Left off deliberately.
-devshell       = $devshell
 
 # Resource ceilings (§7). A runaway build should not take the host down.
 cpus           = $cpus
@@ -178,9 +172,8 @@ cmd_init() {
   validate_workspace_name "$project"
 
   # --branch beats whichever branch the source happened to be on. It decides
-  # what tasks start from (task new), which is in turn what a host-eval dev
-  # shell is evaluated from (D18) — so it is how you say "work against this
-  # branch, with this branch's requirements".
+  # what tasks start from (task new) — so it is how you say "work against this
+  # branch".
   [ -z "$branch" ] || default_branch="$branch"
 
   local root work_dir hub repo

@@ -39,7 +39,6 @@ status_plan_key() { # flavor | substrate | nixpkgs | <env NAME>
     VM_MEM)           printf 'memory_mb' ;;
     AGENTS_ARGS)      printf 'prompts/agent_args' ;;
     AGENT_SETTINGS)   printf 'settings' ;;
-    DIRENV_ALLOW)     printf 'devshell' ;;
     VM_STORE_SIZE)    printf 'store_size_mb' ;;
     ENABLE_CRI)       printf 'cri' ;;
     CRI_STORAGE_SIZE) printf 'cri_storage_mb' ;;

@@ -279,7 +279,7 @@ afterwards. So changing this file affects the next workspace and never an
 existing one, and a workspace's config stays the whole statement of what that
 workspace does. A key airlock does not read is reported rather than ignored.
 
-Settable: `flavor`, `user_name`, `user_email`, `prompts`, `devshell`, `cpus`,
+Settable: `flavor`, `user_name`, `user_email`, `prompts`, `cpus`,
 `memory_mb`, `substrate`, `env_forward`, `agent_args`, `settings`, `cri`,
 `cri_storage_mb`, `store_size_mb`, `registry`, `pause`. A command-line flag
 still wins over any of them.

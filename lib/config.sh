@@ -58,10 +58,6 @@ flavor         =
 # bypass (default) or prompt.
 prompts        =
 
-# off (default) or host-eval. host-eval evaluates a workspace's Nix code on
-# this host before boot; see REQUIREMENTS.md §9.1 before turning it on.
-devshell       =
-
 # Resource ceilings for the VM.
 cpus           =
 memory_mb      =

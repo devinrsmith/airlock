@@ -75,11 +75,12 @@ fi
 case_begin "an unknown key is refused"
 assert_fails "refused" run config nonsense 1
 assert_contains "$OUT" "not a key airlock reads" "explains"
+assert_fails "devshell, removed with the host-side dev shell (D18)" run config devshell off
+assert_contains "$OUT" "not a key airlock reads" "so it is no longer a key"
 
 case_begin "enum values are checked"
 assert_fails "bad prompts" run config prompts maybe
 assert_contains "$OUT" "must be 'bypass' or 'prompt'" "names the options"
-assert_fails "bad devshell" run config devshell sometimes
 assert_fails "bad registry" run config registry yes
 assert_contains "$OUT" "must be 'off' or 'on'" "names the options for registry"
 assert_fails "bad pause" run config pause never
