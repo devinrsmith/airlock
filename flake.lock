@@ -40,11 +40,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1796748049,
-        "narHash": "sha256-rXZTyP+xarW6rbqQECTbfL9AhLrZQDEWAiTN/Jzjdtk=",
+        "lastModified": 1797348337,
+        "narHash": "sha256-oDj+ogUJOSIqUi3vghx5CuuKT8hfIJjVydGr6u/NTVE=",
         "owner": "devinrsmith",
         "repo": "registries-conf",
-        "rev": "e6273c239a7b05d7c224680f6a8b04092255832b",
+        "rev": "a1150807c98874628129e4037d1fd701f8677000",
         "type": "github"
       },
       "original": {
