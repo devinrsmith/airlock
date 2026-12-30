@@ -281,6 +281,9 @@ working tree, and nothing you do reaches them until it is a commit in the hub.
   \`agent/<task>\`, and push that branch. What the task is for is in
   \`/run/microvm/context/\`, which you can read but not change. Leave other
   tasks' worktrees alone; other agents are working in them.
+- \`/run/microvm/context/.airlock/\` is not part of the task. It is how git
+  reaches the hub, and it holds a private key. Git uses it for you: do not read
+  or print its files, and leave it out when you list or dump the context.
 - The **hub** is your worktree's \`origin\`, reached over SSH; it is not under
   \`/work\`. Push your branch to it. It is the record your developer reads.
 - \`/work/.repo\` — the repository the worktrees share. Git uses it for you;
