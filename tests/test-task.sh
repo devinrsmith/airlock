@@ -193,7 +193,7 @@ assert_contains "$OUT" "AGENTS_ARGS=--dangerously-skip-permissions 'Your task is
 if grep -q 'Fix the parser' "$OUT"; then _fail "the developer's own text reached the command line"; else _pass; fi
 assert_contains "$OUT" "before any other work, echo the contents of prompt.md back verbatim." \
   "asks the agent to echo its prompt first"
-assert_contains "$OUT" "so do not read or print its files." "keeps the hub key out of the transcript"
+assert_contains "$OUT" "so do not read or print its files. Once you have read them," "keeps the hub key out of the transcript"
 # The prompt is single-quoted for the guest's eval, so it can hold no quote.
 assert_eq "2" "$(grep '^ *AGENTS_ARGS=' "$OUT" | tr -cd "'" | wc -c)" "no quote inside the prompt"
 # A conversation from another directory, as a home from before tasks holds
